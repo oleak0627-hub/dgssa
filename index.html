@@ -1,0 +1,1192 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Premium Finance Admin System (Offline Mode)</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- FontAwesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Inter', sans-serif; background-color: #0f172a; color: #cbd5e1; }
+        
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: #1e293b; }
+        ::-webkit-scrollbar-thumb { background: #475569; border-radius: 3px; }
+        ::-webkit-scrollbar-thumb:hover { background: #64748b; }
+
+        .tab-content { display: none; }
+        .tab-content.active { display: block; animation: fadeIn 0.3s ease-in-out; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(5px); } to { opacity: 1; transform: translateY(0); } }
+
+        /* Premium Form Elements */
+        .premium-input {
+            background-color: #1e293b; border: 1px solid #334155; color: #f8fafc;
+            border-radius: 0.375rem; padding: 0.5rem 0.75rem; width: 100%; transition: all 0.2s;
+        }
+        .premium-input:focus { outline: none; border-color: #3b82f6; box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.2); }
+        .premium-label { display: block; font-size: 0.75rem; font-weight: 600; color: #94a3b8; margin-bottom: 0.25rem; text-transform: uppercase; letter-spacing: 0.05em; }
+        
+        /* Mismatch/Match Styles */
+        .mismatch-alert { background-color: rgba(220, 38, 38, 0.1); border: 1px solid #ef4444; color: #ef4444; }
+        .match-alert { background-color: rgba(34, 197, 94, 0.1); border: 1px solid #22c55e; color: #22c55e; }
+        
+        /* Table Styles */
+        .premium-table th { background-color: #0f172a; color: #94a3b8; text-transform: uppercase; font-size: 0.7rem; padding: 0.75rem; border-bottom: 1px solid #334155; position: sticky; top: 0; }
+        .premium-table td { padding: 0.75rem; border-bottom: 1px solid #1e293b; font-size: 0.875rem; }
+        .premium-table tr:hover { background-color: #1e293b; }
+    </style>
+</head>
+<body class="flex h-screen overflow-hidden">
+
+    <aside class="w-64 bg-slate-900 border-r border-slate-800 flex flex-col h-full z-20 shadow-2xl relative">
+        <div class="p-5 border-b border-slate-800 flex items-center gap-3">
+            <div class="w-8 h-8 rounded bg-gradient-to-br from-blue-500 to-indigo-600 flex items-center justify-center text-white font-bold shadow-lg">FA</div>
+            <h1 class="text-sm font-bold tracking-wider text-white">FINANCE ADMIN<br><span class="text-xs text-slate-500 font-normal">Management System</span></h1>
+        </div>
+        
+        <nav class="flex-1 overflow-y-auto py-4 px-3 space-y-1">
+            <button onclick="switchTab('dashboard')" class="nav-link w-full text-left px-3 py-2.5 rounded-lg mb-1 bg-blue-600/20 text-blue-400 font-medium transition flex items-center gap-3" data-tab="dashboard">
+                <i class="fa-solid fa-chart-pie w-5 text-center"></i> Dashboard
+            </button>
+            <button onclick="switchTab('operations')" class="nav-link w-full text-left px-3 py-2.5 rounded-lg mb-1 hover:bg-slate-800 text-slate-400 hover:text-white transition flex items-center gap-3" data-tab="operations">
+                <i class="fa-solid fa-money-bill-transfer w-5 text-center"></i> Transactions
+            </button>
+            <button onclick="switchTab('reconciliation')" class="nav-link w-full text-left px-3 py-2.5 rounded-lg mb-1 hover:bg-slate-800 text-slate-400 hover:text-white transition flex items-center gap-3" data-tab="reconciliation">
+                <i class="fa-solid fa-scale-balanced w-5 text-center"></i> Reconciliation
+            </button>
+            <button onclick="switchTab('members')" class="nav-link w-full text-left px-3 py-2.5 rounded-lg mb-1 hover:bg-slate-800 text-slate-400 hover:text-white transition flex items-center gap-3" data-tab="members">
+                <i class="fa-solid fa-users w-5 text-center"></i> Members (CRM)
+            </button>
+            <button onclick="switchTab('adjustments')" class="nav-link w-full text-left px-3 py-2.5 rounded-lg mb-1 hover:bg-slate-800 text-slate-400 hover:text-white transition flex items-center gap-3" data-tab="adjustments">
+                <i class="fa-solid fa-sliders w-5 text-center"></i> Refill & Adjust
+            </button>
+            <button onclick="switchTab('reports')" class="nav-link w-full text-left px-3 py-2.5 rounded-lg mb-1 hover:bg-slate-800 text-slate-400 hover:text-white transition flex items-center gap-3" data-tab="reports">
+                <i class="fa-solid fa-file-invoice-dollar w-5 text-center"></i> Advanced Reports
+            </button>
+            <button onclick="switchTab('rebate')" class="nav-link w-full text-left px-3 py-2.5 rounded-lg mb-1 hover:bg-slate-800 text-slate-400 hover:text-white transition flex items-center gap-3" data-tab="rebate">
+                <i class="fa-solid fa-percent w-5 text-center"></i> Cash Rebate
+            </button>
+        </nav>
+        
+        <div class="p-4 border-t border-slate-800 text-xs">
+            <div id="auth-status" class="flex items-center gap-2 text-emerald-500">
+                <i class="fa-solid fa-server"></i> Local Storage Mode
+            </div>
+            <button onclick="clearAllData()" class="mt-2 w-full text-center text-rose-500 hover:text-rose-400 hover:underline">Clear All Data</button>
+        </div>
+    </aside>
+
+    <main class="flex-1 flex flex-col h-full bg-slate-950 relative overflow-hidden">
+        <!-- Header -->
+        <header class="h-16 bg-slate-900 border-b border-slate-800 flex items-center justify-between px-6 shadow-sm z-10">
+            <h2 id="page-title" class="text-lg font-semibold text-white">System Dashboard</h2>
+            <div class="flex items-center gap-4">
+                <div class="text-right">
+                    <p class="text-sm font-medium text-white" id="current-date-time">Loading...</p>
+                    <p class="text-xs text-slate-400">System Time</p>
+                </div>
+            </div>
+        </header>
+
+        <!-- Content Containers -->
+        <div class="flex-1 overflow-y-auto p-6" id="main-container">
+            
+            <div id="dashboard" class="tab-content active space-y-6">
+                <!-- System Balances Cards -->
+                <h3 class="text-sm font-bold text-slate-400 uppercase tracking-wider mb-2">Live System Balances</h3>
+                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+                    <!-- Providers -->
+                    <div class="bg-slate-900 border border-slate-800 rounded-xl p-5 shadow-lg relative overflow-hidden group">
+                        <div class="absolute top-0 right-0 w-16 h-16 bg-blue-500/10 rounded-bl-full -mr-8 -mt-8 transition-transform group-hover:scale-110"></div>
+                        <p class="text-slate-400 text-xs font-semibold mb-1">BETWOS Credit</p>
+                        <h3 class="text-2xl font-bold text-blue-400" id="dash-betwos">0.00</h3>
+                    </div>
+                    <div class="bg-slate-900 border border-slate-800 rounded-xl p-5 shadow-lg relative overflow-hidden group">
+                        <div class="absolute top-0 right-0 w-16 h-16 bg-purple-500/10 rounded-bl-full -mr-8 -mt-8 transition-transform group-hover:scale-110"></div>
+                        <p class="text-slate-400 text-xs font-semibold mb-1">JOKER Credit</p>
+                        <h3 class="text-2xl font-bold text-purple-400" id="dash-joker">0.00</h3>
+                    </div>
+                    <!-- Banks -->
+                    <div class="bg-slate-900 border border-slate-800 rounded-xl p-5 shadow-lg">
+                        <p class="text-slate-400 text-xs font-semibold mb-1 flex items-center justify-between">ABA Balance <span class="w-2 h-2 rounded-full bg-green-500"></span></p>
+                        <h3 class="text-xl font-bold text-white" id="dash-aba">0.00</h3>
+                    </div>
+                    <div class="bg-slate-900 border border-slate-800 rounded-xl p-5 shadow-lg">
+                        <p class="text-slate-400 text-xs font-semibold mb-1 flex items-center justify-between">ACLEDA Balance <span class="w-2 h-2 rounded-full bg-green-500"></span></p>
+                        <h3 class="text-xl font-bold text-white" id="dash-acleda">0.00</h3>
+                    </div>
+                    <div class="bg-slate-900 border border-slate-800 rounded-xl p-5 shadow-lg">
+                        <p class="text-slate-400 text-xs font-semibold mb-1 flex items-center justify-between">WING Balance <span class="w-2 h-2 rounded-full bg-green-500"></span></p>
+                        <h3 class="text-xl font-bold text-white" id="dash-wing">0.00</h3>
+                    </div>
+                    <div class="bg-slate-900 border border-slate-800 rounded-xl p-5 shadow-lg">
+                        <p class="text-slate-400 text-xs font-semibold mb-1 flex items-center justify-between">BIG BANK Balance <span class="w-2 h-2 rounded-full bg-green-500"></span></p>
+                        <h3 class="text-xl font-bold text-white" id="dash-bigbank">0.00</h3>
+                    </div>
+                </div>
+
+                <!-- Metrics -->
+                <h3 class="text-sm font-bold text-slate-400 uppercase tracking-wider mb-2 mt-8">Overall Metrics (All Time)</h3>
+                <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
+                    <div class="bg-slate-900 border border-slate-800 rounded-lg p-4">
+                        <p class="text-slate-500 text-xs uppercase mb-1">Total Deposit</p>
+                        <p class="text-lg font-bold text-emerald-400" id="dash-tot-dep">0.00</p>
+                    </div>
+                    <div class="bg-slate-900 border border-slate-800 rounded-lg p-4">
+                        <p class="text-slate-500 text-xs uppercase mb-1">Total Withdraw</p>
+                        <p class="text-lg font-bold text-rose-400" id="dash-tot-wid">0.00</p>
+                    </div>
+                    <div class="bg-slate-900 border border-slate-800 rounded-lg p-4">
+                        <p class="text-slate-500 text-xs uppercase mb-1">Free Credit Given</p>
+                        <p class="text-lg font-bold text-amber-400" id="dash-tot-free">0.00</p>
+                    </div>
+                    <div class="bg-slate-900 border border-slate-800 rounded-lg p-4">
+                        <p class="text-slate-500 text-xs uppercase mb-1">Active Members</p>
+                        <p class="text-lg font-bold text-blue-400" id="dash-tot-mem">0</p>
+                    </div>
+                </div>
+            </div>
+
+            <div id="operations" class="tab-content space-y-6">
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                    
+                    <!-- DEPOSIT -->
+                    <div class="bg-slate-900 rounded-xl shadow-lg border border-slate-800 overflow-hidden">
+                        <div class="bg-emerald-600/10 border-b border-emerald-600/20 p-4">
+                            <h3 class="font-bold text-emerald-500 flex items-center gap-2"><i class="fa-solid fa-arrow-down"></i> DEPOSIT (ដាក់ប្រាក់)</h3>
+                        </div>
+                        <form id="form-deposit" class="p-5 space-y-4">
+                            <div class="grid grid-cols-2 gap-4">
+                                <div>
+                                    <label class="premium-label">Username</label>
+                                    <input type="text" id="dep-user" required class="premium-input" placeholder="Search ID..." onblur="verifyMember('dep-user', 'dep-name')">
+                                </div>
+                                <div>
+                                    <label class="premium-label">Customer Name</label>
+                                    <input type="text" id="dep-name" required class="premium-input bg-slate-800" readonly placeholder="Auto-fill">
+                                </div>
+                            </div>
+                            <div class="grid grid-cols-2 gap-4">
+                                <div>
+                                    <label class="premium-label">Bank Received</label>
+                                    <select id="dep-bank" required class="premium-input">
+                                        <option value="ABA">ABA Bank</option>
+                                        <option value="ACLEDA">ACLEDA Bank</option>
+                                        <option value="WING">WING Bank</option>
+                                        <option value="BIGBANK">BIG BANK</option>
+                                    </select>
+                                </div>
+                                <div>
+                                    <label class="premium-label">Credit Provider</label>
+                                    <select id="dep-provider" required class="premium-input">
+                                        <option value="BETWOS">BETWOS</option>
+                                        <option value="JOKER">JOKER</option>
+                                    </select>
+                                </div>
+                            </div>
+                            <div class="grid grid-cols-2 gap-4">
+                                <div>
+                                    <label class="premium-label">Deposit Amount (USD)</label>
+                                    <input type="number" step="0.01" id="dep-amount" required class="premium-input font-bold text-emerald-400 text-lg">
+                                </div>
+                                <div>
+                                    <label class="premium-label">Promotion</label>
+                                    <select id="dep-promo" class="premium-input">
+                                        <option value="">None</option>
+                                        <option value="FREE_CREDIT">Free Credit</option>
+                                    </select>
+                                </div>
+                            </div>
+                            <div id="dep-promo-amount-container" class="hidden">
+                                <label class="premium-label">Promo Amount (USD)</label>
+                                <input type="number" step="0.01" id="dep-promo-amount" value="0" class="premium-input text-amber-400">
+                            </div>
+                            <div>
+                                <label class="premium-label">Remark</label>
+                                <input type="text" id="dep-remark" class="premium-input">
+                            </div>
+                            <button type="submit" class="w-full bg-emerald-600 hover:bg-emerald-500 text-white font-bold py-3 rounded-lg transition shadow-lg shadow-emerald-900/50">SUBMIT DEPOSIT</button>
+                        </form>
+                    </div>
+
+                    <!-- WITHDRAW -->
+                    <div class="bg-slate-900 rounded-xl shadow-lg border border-slate-800 overflow-hidden">
+                        <div class="bg-rose-600/10 border-b border-rose-600/20 p-4">
+                            <h3 class="font-bold text-rose-500 flex items-center gap-2"><i class="fa-solid fa-arrow-up"></i> WITHDRAW (ដកប្រាក់)</h3>
+                        </div>
+                        <form id="form-withdraw" class="p-5 space-y-4">
+                            <div class="grid grid-cols-2 gap-4">
+                                <div>
+                                    <label class="premium-label">Username</label>
+                                    <input type="text" id="wid-user" required class="premium-input" placeholder="Search ID..." onblur="verifyMember('wid-user', 'wid-name')">
+                                </div>
+                                <div>
+                                    <label class="premium-label">Customer Name</label>
+                                    <input type="text" id="wid-name" required class="premium-input bg-slate-800" readonly placeholder="Auto-fill">
+                                </div>
+                            </div>
+                            <div class="grid grid-cols-2 gap-4">
+                                <div>
+                                    <label class="premium-label">Bank Pay Out</label>
+                                    <select id="wid-bank" required class="premium-input">
+                                        <option value="ABA">ABA Bank</option>
+                                        <option value="ACLEDA">ACLEDA Bank</option>
+                                        <option value="WING">WING Bank</option>
+                                        <option value="BIGBANK">BIG BANK</option>
+                                    </select>
+                                </div>
+                                <div>
+                                    <label class="premium-label">Credit Provider</label>
+                                    <select id="wid-provider" required class="premium-input">
+                                        <option value="BETWOS">BETWOS</option>
+                                        <option value="JOKER">JOKER</option>
+                                    </select>
+                                </div>
+                            </div>
+                            <div class="grid grid-cols-2 gap-4">
+                                <div>
+                                    <label class="premium-label">Withdraw Amount (USD)</label>
+                                    <input type="number" step="0.01" id="wid-amount" required class="premium-input font-bold text-rose-400 text-lg">
+                                </div>
+                                <div>
+                                    <label class="premium-label">Burn Credit (USD)</label>
+                                    <input type="number" step="0.01" id="wid-burn" value="0" class="premium-input text-amber-400">
+                                </div>
+                            </div>
+                            <div>
+                                <label class="premium-label">Remark</label>
+                                <input type="text" id="wid-remark" class="premium-input">
+                            </div>
+                            <button type="submit" class="w-full bg-rose-600 hover:bg-rose-500 text-white font-bold py-3 rounded-lg transition shadow-lg shadow-rose-900/50">SUBMIT WITHDRAW</button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+
+            <div id="reconciliation" class="tab-content space-y-6">
+                <div class="bg-blue-900/20 border border-blue-800 p-4 rounded-lg text-blue-300 text-sm flex gap-3 shadow-lg">
+                    <i class="fa-solid fa-circle-info mt-0.5"></i>
+                    <p><strong>RECONCILIATION RULES:</strong> Paste actual balances from the bank/provider backend here. The system will automatically calculate the difference. <span class="text-rose-400 font-bold">RED</span> indicates a mismatch. <span class="text-emerald-400 font-bold">GREEN</span> indicates perfectly matched.</p>
+                </div>
+
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                    <!-- Provider Reconciliation -->
+                    <div class="bg-slate-900 border border-slate-800 rounded-xl overflow-hidden shadow-lg">
+                        <div class="bg-slate-800 px-5 py-3 border-b border-slate-700 flex justify-between items-center">
+                            <h3 class="font-bold text-white">CREDIT PROVIDERS</h3>
+                            <i class="fa-solid fa-gamepad text-slate-500"></i>
+                        </div>
+                        <div class="p-5 space-y-4">
+                            <!-- BETWOS -->
+                            <div class="bg-slate-800/50 p-4 rounded-lg border border-slate-700 relative transition-colors duration-300" id="recon-card-betwos">
+                                <h4 class="font-bold text-blue-400 mb-3">BETWOS SYSTEM</h4>
+                                <div class="grid grid-cols-2 gap-4">
+                                    <div>
+                                        <p class="text-xs text-slate-400 mb-1">System Balance</p>
+                                        <p class="text-xl font-bold text-white" id="recon-sys-betwos">0.00</p>
+                                    </div>
+                                    <div>
+                                        <p class="text-xs text-slate-400 mb-1">Actual Paste Balance</p>
+                                        <input type="number" step="0.01" id="actual-betwos" class="premium-input font-bold" oninput="checkRecon('betwos')">
+                                    </div>
+                                </div>
+                                <div id="status-betwos" class="mt-3 p-2 rounded text-sm font-bold text-center hidden"></div>
+                            </div>
+                            <!-- JOKER -->
+                            <div class="bg-slate-800/50 p-4 rounded-lg border border-slate-700 relative transition-colors duration-300" id="recon-card-joker">
+                                <h4 class="font-bold text-purple-400 mb-3">JOKER SYSTEM</h4>
+                                <div class="grid grid-cols-2 gap-4">
+                                    <div>
+                                        <p class="text-xs text-slate-400 mb-1">System Balance</p>
+                                        <p class="text-xl font-bold text-white" id="recon-sys-joker">0.00</p>
+                                    </div>
+                                    <div>
+                                        <p class="text-xs text-slate-400 mb-1">Actual Paste Balance</p>
+                                        <input type="number" step="0.01" id="actual-joker" class="premium-input font-bold" oninput="checkRecon('joker')">
+                                    </div>
+                                </div>
+                                <div id="status-joker" class="mt-3 p-2 rounded text-sm font-bold text-center hidden"></div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Bank Reconciliation -->
+                    <div class="bg-slate-900 border border-slate-800 rounded-xl overflow-hidden shadow-lg">
+                        <div class="bg-slate-800 px-5 py-3 border-b border-slate-700 flex justify-between items-center">
+                            <h3 class="font-bold text-white">BANK ACCOUNTS</h3>
+                            <i class="fa-solid fa-building-columns text-slate-500"></i>
+                        </div>
+                        <div class="p-5 space-y-4">
+                            <!-- Helper function in JS generates these to save HTML space -->
+                            <div id="bank-recon-container" class="space-y-4"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div id="members" class="tab-content space-y-6">
+                <div class="flex justify-between items-center mb-4">
+                    <h3 class="font-bold text-lg text-white">Customer Relationship Management</h3>
+                    <button onclick="document.getElementById('modal-member').classList.remove('hidden')" class="bg-blue-600 hover:bg-blue-500 text-white px-4 py-2 rounded shadow flex items-center gap-2">
+                        <i class="fa-solid fa-user-plus"></i> Add New Member
+                    </button>
+                </div>
+                
+                <div class="bg-slate-900 border border-slate-800 rounded-xl shadow-lg overflow-hidden">
+                    <div class="p-4 border-b border-slate-800 flex gap-4">
+                        <input type="text" id="mem-search" placeholder="Search username, name, phone..." class="premium-input max-w-sm" oninput="renderMembers()">
+                    </div>
+                    <div class="overflow-x-auto max-h-[600px]">
+                        <table class="w-full text-left border-collapse premium-table whitespace-nowrap">
+                            <thead>
+                                <tr>
+                                    <th>Register Date</th>
+                                    <th>Username / VIP ID</th>
+                                    <th>Customer Name</th>
+                                    <th>Phone</th>
+                                    <th>Facebook Page</th>
+                                    <th>Game</th>
+                                    <th>CS Name</th>
+                                </tr>
+                            </thead>
+                            <tbody id="member-table-body">
+                                <!-- Rendered via JS -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <div id="adjustments" class="tab-content space-y-6">
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <div class="bg-slate-900 border border-slate-800 rounded-xl shadow-lg p-6">
+                        <h3 class="font-bold text-lg text-white mb-4"><i class="fa-solid fa-money-bill-trend-up text-emerald-500 mr-2"></i> System Cash Refill / Refund</h3>
+                        <form id="form-refill" class="space-y-4">
+                            <div class="grid grid-cols-2 gap-4">
+                                <div>
+                                    <label class="premium-label">Type</label>
+                                    <select id="adj-type" required class="premium-input">
+                                        <option value="REFILL">Cash Refill (+)</option>
+                                        <option value="REFUND">Cash Refund (-)</option>
+                                    </select>
+                                </div>
+                                <div>
+                                    <label class="premium-label">Target Account</label>
+                                    <select id="adj-target" required class="premium-input">
+                                        <optgroup label="Banks">
+                                            <option value="ABA">ABA Bank</option>
+                                            <option value="ACLEDA">ACLEDA Bank</option>
+                                            <option value="WING">WING Bank</option>
+                                            <option value="BIGBANK">BIG BANK</option>
+                                        </optgroup>
+                                        <optgroup label="Providers (Credit Master)">
+                                            <option value="BETWOS">BETWOS System</option>
+                                            <option value="JOKER">JOKER System</option>
+                                        </optgroup>
+                                    </select>
+                                </div>
+                            </div>
+                            <div>
+                                <label class="premium-label">Amount (USD)</label>
+                                <input type="number" step="0.01" id="adj-amount" required class="premium-input font-bold text-lg">
+                            </div>
+                            <div>
+                                <label class="premium-label">Admin / Staff Name</label>
+                                <input type="text" id="adj-staff" required class="premium-input">
+                            </div>
+                            <div>
+                                <label class="premium-label">Remark / Reason</label>
+                                <input type="text" id="adj-remark" required class="premium-input">
+                            </div>
+                            <button type="submit" class="w-full bg-slate-700 hover:bg-slate-600 text-white font-bold py-3 rounded-lg transition">Submit Adjustment</button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+
+            <div id="reports" class="tab-content space-y-6">
+                <!-- Report Filters -->
+                <div class="bg-slate-900 border border-slate-800 p-4 rounded-xl shadow-lg flex flex-wrap gap-4 items-end">
+                    <div>
+                        <label class="premium-label">Report Type</label>
+                        <select id="rep-type" class="premium-input w-64" onchange="renderActiveReport()">
+                            <option value="daily_bank">Daily Bank Detail Balance</option>
+                            <option value="daily_agent">Daily Agent Credit Balance</option>
+                            <option value="summary_expense">Summary Expense</option>
+                            <option value="summary_free">Summary Free Credit</option>
+                            <option value="summary_burn">Summary Burn Credit</option>
+                            <option value="refill_refund">Cash Refill & Refund Record</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="premium-label">Date From</label>
+                        <input type="date" id="rep-from" class="premium-input" onchange="renderActiveReport()">
+                    </div>
+                    <div>
+                        <label class="premium-label">Date To</label>
+                        <input type="date" id="rep-to" class="premium-input" onchange="renderActiveReport()">
+                    </div>
+                    <button onclick="resetFilters()" class="bg-slate-700 hover:bg-slate-600 px-4 py-2 rounded text-white text-sm"><i class="fa-solid fa-rotate-right"></i> Reset</button>
+                </div>
+
+                <!-- Report Render Area -->
+                <div class="bg-slate-900 border border-slate-800 rounded-xl shadow-lg overflow-hidden">
+                    <div class="p-4 border-b border-slate-800 bg-slate-800/50">
+                        <h3 class="font-bold text-white tracking-wide" id="report-title">REPORT TITLE</h3>
+                    </div>
+                    <div class="overflow-x-auto max-h-[600px]" id="report-container">
+                        <!-- Dynamic Table injected here -->
+                    </div>
+                </div>
+            </div>
+
+            <div id="rebate" class="tab-content space-y-6">
+                <div class="grid grid-cols-1 xl:grid-cols-3 gap-6">
+                    <div class="bg-slate-900 border border-slate-800 rounded-xl shadow-lg p-5 xl:col-span-1 h-fit">
+                        <h3 class="font-bold text-white mb-4"><i class="fa-solid fa-calculator text-amber-500 mr-2"></i> Calculate Daily Cash Rebate</h3>
+                        <form id="form-rebate" class="space-y-4">
+                            <div>
+                                <label class="premium-label">Period (Date)</label>
+                                <input type="date" id="reb-date" required class="premium-input">
+                            </div>
+                            <div class="grid grid-cols-2 gap-4">
+                                <div>
+                                    <label class="premium-label">VIP User / ID</label>
+                                    <input type="text" id="reb-user" required class="premium-input" onblur="verifyMember('reb-user', 'reb-name')">
+                                </div>
+                                <div>
+                                    <label class="premium-label">Customer Name</label>
+                                    <input type="text" id="reb-name" required class="premium-input bg-slate-800" readonly>
+                                </div>
+                            </div>
+                            <div>
+                                <label class="premium-label">Game Name</label>
+                                <input type="text" id="reb-game" class="premium-input">
+                            </div>
+                            <div class="grid grid-cols-2 gap-4">
+                                <div>
+                                    <label class="premium-label">Total Lose (USD)</label>
+                                    <input type="number" step="0.01" id="reb-lose" required class="premium-input text-rose-400" oninput="calcRebate()">
+                                </div>
+                                <div>
+                                    <label class="premium-label">Percentage (%)</label>
+                                    <input type="number" step="0.01" id="reb-percent" value="5" required class="premium-input" oninput="calcRebate()">
+                                </div>
+                            </div>
+                            <div>
+                                <label class="premium-label">Total Cash Rebate (USD)</label>
+                                <input type="number" step="0.01" id="reb-total" required class="premium-input font-bold text-amber-400 text-lg bg-slate-800" readonly>
+                            </div>
+                            <div>
+                                <label class="premium-label">Remark</label>
+                                <input type="text" id="reb-remark" class="premium-input">
+                            </div>
+                            <button type="submit" class="w-full bg-amber-600 hover:bg-amber-500 text-white font-bold py-3 rounded-lg transition">Save Rebate Record</button>
+                        </form>
+                    </div>
+
+                    <div class="bg-slate-900 border border-slate-800 rounded-xl shadow-lg p-5 xl:col-span-2 overflow-hidden flex flex-col">
+                        <h3 class="font-bold text-white mb-4">Daily Cash Rebate Calculation Record</h3>
+                        <div class="overflow-x-auto flex-1 max-h-[600px]">
+                            <table class="w-full text-left border-collapse premium-table whitespace-nowrap">
+                                <thead>
+                                    <tr>
+                                        <th>Period</th>
+                                        <th>VIP / ID</th>
+                                        <th>Name</th>
+                                        <th>Game</th>
+                                        <th class="text-right">Total Lose</th>
+                                        <th class="text-center">%</th>
+                                        <th class="text-right text-amber-400">Total Rebate</th>
+                                        <th>Remark</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="rebate-table-body">
+                                    <!-- Rendered via JS -->
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+    </main>
+
+    <!-- Add Member Modal -->
+    <div id="modal-member" class="fixed inset-0 bg-black/80 z-50 hidden flex items-center justify-center p-4">
+        <div class="bg-slate-900 border border-slate-700 rounded-xl shadow-2xl max-w-lg w-full p-6 relative">
+            <button onclick="document.getElementById('modal-member').classList.add('hidden')" class="absolute top-4 right-4 text-slate-400 hover:text-white"><i class="fa-solid fa-xmark text-xl"></i></button>
+            <h2 class="text-xl font-bold text-white mb-6">Register New Customer</h2>
+            <form id="form-add-member" class="space-y-4">
+                <div class="grid grid-cols-2 gap-4">
+                    <div><label class="premium-label">Username / VIP ID</label><input type="text" id="m-user" required class="premium-input"></div>
+                    <div><label class="premium-label">Customer Name</label><input type="text" id="m-name" required class="premium-input"></div>
+                </div>
+                <div><label class="premium-label">Phone Number</label><input type="text" id="m-phone" required class="premium-input"></div>
+                <div>
+                    <label class="premium-label">Facebook Page Origin</label>
+                    <input type="text" id="m-fb" list="fb-list" required class="premium-input" placeholder="Select or type new...">
+                    <datalist id="fb-list">
+                        <option value="Page Official A"></option>
+                        <option value="Page Marketing B"></option>
+                    </datalist>
+                </div>
+                <div class="grid grid-cols-2 gap-4">
+                    <div>
+                        <label class="premium-label">CS Name (Staff)</label>
+                        <input type="text" id="m-cs" list="cs-list" required class="premium-input">
+                        <datalist id="cs-list">
+                            <option value="CS Dara"></option>
+                            <option value="CS Srey"></option>
+                        </datalist>
+                    </div>
+                    <div><label class="premium-label">Game Assigned</label><input type="text" id="m-game" class="premium-input" value="ALL"></div>
+                </div>
+                <div><label class="premium-label">Remark</label><input type="text" id="m-remark" class="premium-input"></div>
+                <button type="submit" class="w-full bg-blue-600 hover:bg-blue-500 text-white font-bold py-3 rounded-lg mt-4">Save Member</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Message Modal Overlay -->
+    <div id="modal-message" class="fixed inset-0 bg-black/80 z-[60] hidden flex items-center justify-center p-4 backdrop-blur-sm">
+        <div class="bg-slate-900 border border-slate-700 rounded-xl shadow-2xl max-w-sm w-full p-6 text-center">
+            <div id="modal-icon" class="text-4xl mb-4 text-rose-500"><i class="fa-solid fa-triangle-exclamation"></i></div>
+            <h3 id="msg-title" class="text-lg font-bold text-white mb-2">Error</h3>
+            <p id="msg-desc" class="text-slate-400 mb-6 text-sm"></p>
+            <button onclick="document.getElementById('modal-message').classList.add('hidden')" class="bg-slate-700 hover:bg-slate-600 text-white px-6 py-2 rounded-lg font-medium w-full">Understood</button>
+        </div>
+    </div>
+
+    <!-- Toast Notifications -->
+    <div id="toast-container" class="fixed bottom-5 right-5 z-[70] flex flex-col gap-2"></div>
+
+    <!-- MAIN SCRIPT (OFFLINE MODE) -->
+    <script>
+        // Application State (Local Arrays)
+        let members = [];
+        let transactions = [];
+        let rebates = [];
+        
+        // Computed Balances
+        let sysBalances = {
+            betwos: 0, joker: 0,
+            aba: 0, acleda: 0, wing: 0, bigbank: 0
+        };
+
+        // DOM Elements
+        const elDate = document.getElementById('current-date-time');
+        setInterval(() => {
+            elDate.innerText = new Date().toLocaleString('en-GB', { dateStyle: 'medium', timeStyle: 'medium' });
+        }, 1000);
+
+        // Setup Banks UI for Reconciliation dynamically
+        const banksList = ['ABA', 'ACLEDA', 'WING', 'BIGBANK'];
+        const bankReconContainer = document.getElementById('bank-recon-container');
+        banksList.forEach(b => {
+            const key = b.toLowerCase();
+            bankReconContainer.innerHTML += `
+                <div class="bg-slate-800/50 p-3 rounded-lg border border-slate-700 relative transition-colors duration-300" id="recon-card-${key}">
+                    <div class="flex justify-between items-center mb-2">
+                        <h4 class="font-bold text-white text-sm">${b} ACCOUNT</h4>
+                    </div>
+                    <div class="grid grid-cols-3 gap-2 items-center">
+                        <div>
+                            <p class="text-[10px] text-slate-400 uppercase">System</p>
+                            <p class="font-bold text-white" id="recon-sys-${key}">0.00</p>
+                        </div>
+                        <div>
+                            <p class="text-[10px] text-slate-400 uppercase">Actual Paste</p>
+                            <input type="number" step="0.01" id="actual-${key}" class="premium-input text-sm p-1" oninput="checkRecon('${key}')">
+                        </div>
+                        <div class="text-right">
+                            <div id="status-${key}" class="text-[10px] p-1 rounded font-bold hidden"></div>
+                        </div>
+                    </div>
+                </div>
+            `;
+        });
+
+        // ==========================================
+        // LOCAL STORAGE FUNCTIONS
+        // ==========================================
+        function loadData() {
+            const storedMembers = localStorage.getItem('fin_members');
+            const storedTx = localStorage.getItem('fin_transactions');
+            const storedRebates = localStorage.getItem('fin_rebates');
+
+            if (storedMembers) members = JSON.parse(storedMembers);
+            if (storedTx) transactions = JSON.parse(storedTx);
+            if (storedRebates) rebates = JSON.parse(storedRebates);
+
+            // Re-render everything based on loaded data
+            members.sort((a,b) => (b.timestamp?.seconds || 0) - (a.timestamp?.seconds || 0));
+            transactions.sort((a,b) => (b.timestamp?.seconds || 0) - (a.timestamp?.seconds || 0));
+            rebates.sort((a,b) => new Date(b.period) - new Date(a.period));
+
+            renderMembers();
+            recalculateSystem();
+            renderActiveReport();
+            renderRebates();
+        }
+
+        function saveData() {
+            localStorage.setItem('fin_members', JSON.stringify(members));
+            localStorage.setItem('fin_transactions', JSON.stringify(transactions));
+            localStorage.setItem('fin_rebates', JSON.stringify(rebates));
+        }
+
+        function createLocalTimestamp() {
+            // Mimic Firebase serverTimestamp format for compatibility with existing render logic
+            return { seconds: Math.floor(Date.now() / 1000) };
+        }
+
+        window.clearAllData = () => {
+            if(confirm("តើអ្នកពិតជាចង់លុបទិន្នន័យទាំងអស់ចេញពីប្រព័ន្ធមែនទេ? (សកម្មភាពនេះមិនអាចទាញទិន្នន័យមកវិញបានទេ)")) {
+                localStorage.clear();
+                location.reload();
+            }
+        };
+
+        // ==========================================
+        // SYSTEM CALCULATION & UI
+        // ==========================================
+        function recalculateSystem() {
+            // Reset state
+            for(let key in sysBalances) sysBalances[key] = 0;
+            let m_totDep = 0, m_totWid = 0, m_totFree = 0;
+
+            transactions.forEach(tx => {
+                const amt = Number(tx.amount || 0);
+                const bank = tx.bank ? tx.bank.toLowerCase() : null;
+                const prov = tx.provider ? tx.provider.toLowerCase() : null;
+                const promoAmt = Number(tx.promoAmount || 0);
+                const burnAmt = Number(tx.burnAmount || 0);
+
+                if (tx.type === 'DEPOSIT') {
+                    if (bank && sysBalances[bank] !== undefined) sysBalances[bank] += amt;
+                    if (prov && sysBalances[prov] !== undefined) sysBalances[prov] -= amt;
+                    if (tx.promoType === 'FREE_CREDIT' && prov) sysBalances[prov] -= promoAmt;
+                    m_totDep += amt;
+                    m_totFree += promoAmt;
+                } 
+                else if (tx.type === 'WITHDRAW') {
+                    if (bank && sysBalances[bank] !== undefined) sysBalances[bank] -= amt;
+                    if (prov && sysBalances[prov] !== undefined) {
+                        sysBalances[prov] += amt;
+                        sysBalances[prov] += burnAmt;
+                    }
+                    m_totWid += amt;
+                }
+                else if (tx.type === 'REFILL') {
+                    const target = tx.target.toLowerCase();
+                    if (sysBalances[target] !== undefined) sysBalances[target] += amt;
+                }
+                else if (tx.type === 'REFUND') {
+                    const target = tx.target.toLowerCase();
+                    if (sysBalances[target] !== undefined) sysBalances[target] -= amt;
+                }
+            });
+
+            document.getElementById('dash-betwos').innerText = formatMoney(sysBalances.betwos);
+            document.getElementById('dash-joker').innerText = formatMoney(sysBalances.joker);
+            document.getElementById('dash-aba').innerText = formatMoney(sysBalances.aba);
+            document.getElementById('dash-acleda').innerText = formatMoney(sysBalances.acleda);
+            document.getElementById('dash-wing').innerText = formatMoney(sysBalances.wing);
+            document.getElementById('dash-bigbank').innerText = formatMoney(sysBalances.bigbank);
+
+            document.getElementById('dash-tot-dep').innerText = formatMoney(m_totDep);
+            document.getElementById('dash-tot-wid').innerText = formatMoney(m_totWid);
+            document.getElementById('dash-tot-free').innerText = formatMoney(m_totFree);
+            document.getElementById('dash-tot-mem').innerText = members.length;
+
+            ['betwos','joker','aba','acleda','wing','bigbank'].forEach(k => {
+                const el = document.getElementById(`recon-sys-${k}`);
+                if(el) el.innerText = sysBalances[k].toFixed(2);
+                window.checkRecon(k);
+            });
+        }
+
+        // Global functions
+        window.formatMoney = (num) => {
+            return Number(num).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+        };
+
+        window.showMessage = (title, desc, isError = true) => {
+            document.getElementById('msg-title').innerText = title;
+            document.getElementById('msg-desc').innerText = desc;
+            const icon = document.getElementById('modal-icon');
+            if (isError) {
+                icon.innerHTML = '<i class="fa-solid fa-triangle-exclamation"></i>';
+                icon.className = 'text-5xl mb-4 text-rose-500';
+            } else {
+                icon.innerHTML = '<i class="fa-solid fa-circle-check"></i>';
+                icon.className = 'text-5xl mb-4 text-emerald-500';
+            }
+            document.getElementById('modal-message').classList.remove('hidden');
+        };
+
+        window.showToast = (msg) => {
+            const container = document.getElementById('toast-container');
+            const el = document.createElement('div');
+            el.className = 'bg-slate-800 border border-slate-700 text-white px-4 py-3 rounded-lg shadow-xl text-sm flex items-center gap-3 animate-[fadeIn_0.3s_ease-out]';
+            el.innerHTML = `<i class="fa-solid fa-check text-emerald-400"></i> ${msg}`;
+            container.appendChild(el);
+            setTimeout(() => { el.style.opacity = '0'; el.style.transition = 'opacity 0.5s'; setTimeout(() => el.remove(), 500); }, 3000);
+        };
+
+        window.switchTab = (tabId) => {
+            document.querySelectorAll('.tab-content').forEach(el => el.classList.remove('active'));
+            document.getElementById(tabId).classList.add('active');
+            
+            document.querySelectorAll('.nav-link').forEach(el => {
+                if (el.dataset.tab === tabId) {
+                    el.classList.add('bg-blue-600/20', 'text-blue-400');
+                    el.classList.remove('hover:bg-slate-800', 'text-slate-400');
+                } else {
+                    el.classList.remove('bg-blue-600/20', 'text-blue-400');
+                    el.classList.add('hover:bg-slate-800', 'text-slate-400');
+                }
+            });
+
+            const titles = {
+                dashboard: 'System Dashboard', operations: 'Financial Transactions', reconciliation: 'Balance Reconciliation',
+                members: 'Customer Management', adjustments: 'System Cash Adjustments', reports: 'Advanced System Reports', rebate: 'Cash Rebate Calculation'
+            };
+            document.getElementById('page-title').innerText = titles[tabId];
+            if(tabId === 'reports') renderActiveReport();
+        };
+
+        window.checkRecon = (key) => {
+            const input = document.getElementById(`actual-${key}`);
+            const status = document.getElementById(`status-${key}`);
+            const card = document.getElementById(`recon-card-${key}`);
+            if(!input || !status || !card) return;
+
+            const sysVal = sysBalances[key];
+            
+            if (input.value === '') {
+                status.classList.add('hidden');
+                card.classList.remove('mismatch-alert', 'match-alert');
+                return;
+            }
+
+            const actVal = Number(input.value);
+            const diff = actVal - sysVal;
+            status.classList.remove('hidden');
+
+            if (Math.abs(diff) < 0.01) {
+                card.classList.remove('mismatch-alert');
+                card.classList.add('match-alert');
+                status.className = 'mt-3 p-2 rounded text-sm font-bold text-center text-emerald-600 bg-emerald-500/20';
+                status.innerHTML = `<i class="fa-solid fa-check-double"></i> MATCHED`;
+            } else {
+                card.classList.remove('match-alert');
+                card.classList.add('mismatch-alert');
+                status.className = 'mt-3 p-2 rounded text-sm font-bold text-center text-rose-500 bg-rose-500/20';
+                const dStr = diff > 0 ? `+${diff.toFixed(2)}` : diff.toFixed(2);
+                status.innerHTML = `<i class="fa-solid fa-triangle-exclamation"></i> MISMATCH: ${dStr}`;
+            }
+        };
+
+        window.verifyMember = (inputId, nameId) => {
+            const user = document.getElementById(inputId).value.trim().toLowerCase();
+            const nameEl = document.getElementById(nameId);
+            if(!user) { nameEl.value = ''; return; }
+            
+            const member = members.find(m => m.username.toLowerCase() === user);
+            if (member) {
+                nameEl.value = member.name;
+            } else {
+                nameEl.value = '';
+                showMessage('Unknown Member', `Username "${user}" not found in CRM. Please register first.`, true);
+                document.getElementById(inputId).value = '';
+            }
+        };
+
+        document.getElementById('dep-promo').addEventListener('change', (e) => {
+            const c = document.getElementById('dep-promo-amount-container');
+            if(e.target.value) c.classList.remove('hidden');
+            else { c.classList.add('hidden'); document.getElementById('dep-promo-amount').value = 0; }
+        });
+
+        // DEPOSIT
+        document.getElementById('form-deposit').addEventListener('submit', (e) => {
+            e.preventDefault();
+
+            const provider = document.getElementById('dep-provider').value;
+            const amount = Number(document.getElementById('dep-amount').value);
+            const promoAmount = Number(document.getElementById('dep-promo-amount').value || 0);
+            const totalCreditNeeded = amount + promoAmount;
+
+            const provKey = provider.toLowerCase();
+            if (sysBalances[provKey] < totalCreditNeeded) {
+                showMessage("Transaction Blocked", `Insufficient System Credit in ${provider}. You need ${totalCreditNeeded}, but only have ${sysBalances[provKey].toFixed(2)}. Please Refill.`, true);
+                return;
+            }
+
+            const data = {
+                id: Date.now().toString(),
+                type: 'DEPOSIT',
+                username: document.getElementById('dep-user').value,
+                customerName: document.getElementById('dep-name').value,
+                bank: document.getElementById('dep-bank').value,
+                provider: provider,
+                amount: amount,
+                promoType: document.getElementById('dep-promo').value,
+                promoAmount: promoAmount,
+                remark: document.getElementById('dep-remark').value,
+                timestamp: createLocalTimestamp(),
+                dateStr: new Date().toISOString().split('T')[0]
+            };
+
+            transactions.unshift(data);
+            saveData();
+            recalculateSystem();
+            
+            showToast("Deposit Successfully Processed");
+            e.target.reset();
+            document.getElementById('dep-promo-amount-container').classList.add('hidden');
+        });
+
+        // WITHDRAW
+        document.getElementById('form-withdraw').addEventListener('submit', (e) => {
+            e.preventDefault();
+            
+            const data = {
+                id: Date.now().toString(),
+                type: 'WITHDRAW',
+                username: document.getElementById('wid-user').value,
+                customerName: document.getElementById('wid-name').value,
+                bank: document.getElementById('wid-bank').value,
+                provider: document.getElementById('wid-provider').value,
+                amount: Number(document.getElementById('wid-amount').value),
+                burnAmount: Number(document.getElementById('wid-burn').value),
+                remark: document.getElementById('wid-remark').value,
+                timestamp: createLocalTimestamp(),
+                dateStr: new Date().toISOString().split('T')[0]
+            };
+
+            transactions.unshift(data);
+            saveData();
+            recalculateSystem();
+
+            showToast("Withdraw Successfully Processed");
+            e.target.reset();
+        });
+
+        // ADJUSTMENT (Refill/Refund)
+        document.getElementById('form-refill').addEventListener('submit', (e) => {
+            e.preventDefault();
+            
+            const data = {
+                id: Date.now().toString(),
+                type: document.getElementById('adj-type').value,
+                target: document.getElementById('adj-target').value,
+                amount: Number(document.getElementById('adj-amount').value),
+                staff: document.getElementById('adj-staff').value,
+                remark: document.getElementById('adj-remark').value,
+                timestamp: createLocalTimestamp(),
+                dateStr: new Date().toISOString().split('T')[0]
+            };
+            
+            transactions.unshift(data);
+            saveData();
+            recalculateSystem();
+
+            showToast("Adjustment Successfully Saved");
+            e.target.reset();
+        });
+
+        // ADD MEMBER
+        document.getElementById('form-add-member').addEventListener('submit', (e) => {
+            e.preventDefault();
+            
+            const user = document.getElementById('m-user').value;
+            if (members.find(m => m.username.toLowerCase() === user.toLowerCase())) {
+                showMessage("Conflict", "Username / VIP ID already exists in system.", true);
+                return;
+            }
+            
+            const data = {
+                id: Date.now().toString(),
+                username: user,
+                name: document.getElementById('m-name').value,
+                phone: document.getElementById('m-phone').value,
+                facebook: document.getElementById('m-fb').value,
+                csName: document.getElementById('m-cs').value,
+                game: document.getElementById('m-game').value,
+                remark: document.getElementById('m-remark').value,
+                timestamp: createLocalTimestamp(),
+                dateStr: new Date().toISOString().split('T')[0]
+            };
+            
+            members.unshift(data);
+            saveData();
+            renderMembers();
+            document.getElementById('dash-tot-mem').innerText = members.length;
+
+            showToast("New Member Registered");
+            e.target.reset();
+            document.getElementById('modal-member').classList.add('hidden');
+        });
+
+        // REBATE
+        window.calcRebate = () => {
+            const lose = Number(document.getElementById('reb-lose').value || 0);
+            const percent = Number(document.getElementById('reb-percent').value || 0);
+            document.getElementById('reb-total').value = (lose * (percent/100)).toFixed(2);
+        };
+
+        document.getElementById('form-rebate').addEventListener('submit', (e) => {
+            e.preventDefault();
+            
+            const data = {
+                id: Date.now().toString(),
+                period: document.getElementById('reb-date').value,
+                username: document.getElementById('reb-user').value,
+                name: document.getElementById('reb-name').value,
+                game: document.getElementById('reb-game').value,
+                lose: Number(document.getElementById('reb-lose').value),
+                percent: Number(document.getElementById('reb-percent').value),
+                rebate: Number(document.getElementById('reb-total').value),
+                remark: document.getElementById('reb-remark').value,
+                timestamp: createLocalTimestamp()
+            };
+            
+            rebates.unshift(data);
+            saveData();
+            renderRebates();
+
+            showToast("Rebate Saved");
+            e.target.reset();
+            document.getElementById('reb-percent').value = 5;
+        });
+
+        // ==========================================
+        // RENDERING FUNCTIONS
+        // ==========================================
+        function renderMembers() {
+            const tbody = document.getElementById('member-table-body');
+            const search = document.getElementById('mem-search').value.toLowerCase();
+            
+            const filtered = members.filter(m => 
+                (m.username||'').toLowerCase().includes(search) || 
+                (m.name||'').toLowerCase().includes(search) ||
+                (m.phone||'').includes(search)
+            );
+
+            tbody.innerHTML = filtered.map(m => {
+                const d = m.timestamp ? new Date(m.timestamp.seconds * 1000).toLocaleDateString() : m.dateStr;
+                return `
+                    <tr>
+                        <td class="text-slate-400 text-xs">${d}</td>
+                        <td class="font-bold text-white">${m.username}</td>
+                        <td>${m.name}</td>
+                        <td class="text-slate-400">${m.phone}</td>
+                        <td><span class="bg-blue-900/50 text-blue-300 text-[10px] px-2 py-1 rounded border border-blue-800">${m.facebook}</span></td>
+                        <td>${m.game}</td>
+                        <td class="text-slate-400">${m.csName}</td>
+                    </tr>
+                `;
+            }).join('');
+        }
+
+        function renderRebates() {
+            const tbody = document.getElementById('rebate-table-body');
+            tbody.innerHTML = rebates.map(r => `
+                <tr>
+                    <td class="text-slate-400 text-xs">${r.period}</td>
+                    <td class="font-bold text-white">${r.username}</td>
+                    <td>${r.name}</td>
+                    <td class="text-slate-400">${r.game}</td>
+                    <td class="text-right text-rose-400">${formatMoney(r.lose)}</td>
+                    <td class="text-center">${r.percent}%</td>
+                    <td class="text-right font-bold text-amber-400">${formatMoney(r.rebate)}</td>
+                    <td class="text-slate-400 text-xs">${r.remark}</td>
+                </tr>
+            `).join('');
+        }
+
+        // REPORTING ENGINE
+        window.resetFilters = () => {
+            document.getElementById('rep-from').value = '';
+            document.getElementById('rep-to').value = '';
+            renderActiveReport();
+        };
+
+        window.renderActiveReport = () => {
+            const type = document.getElementById('rep-type').value;
+            const fromD = document.getElementById('rep-from').value;
+            const toD = document.getElementById('rep-to').value;
+            const container = document.getElementById('report-container');
+            const titleEl = document.getElementById('report-title');
+
+            let filteredTx = transactions;
+            if (fromD || toD) {
+                filteredTx = transactions.filter(tx => {
+                    if (!tx.dateStr) return false;
+                    if (fromD && tx.dateStr < fromD) return false;
+                    if (toD && tx.dateStr > toD) return false;
+                    return true;
+                });
+            }
+
+            if (type === 'daily_bank') {
+                titleEl.innerText = "DAILY BANK DETAIL BALANCE";
+                let map = {}; 
+                filteredTx.forEach(tx => {
+                    const d = tx.dateStr;
+                    if(!d) return;
+                    if(!map[d]) map[d] = { d: d, BETWOS:0, JOKER:0, ABA:0, ACLEDA:0, WING:0, BIGBANK:0 };
+                    const amt = tx.amount || 0;
+                    if(tx.type === 'DEPOSIT') {
+                        if(tx.bank) map[d][tx.bank.toUpperCase()] += amt;
+                        if(tx.provider) map[d][tx.provider.toUpperCase()] -= amt; 
+                    } else if(tx.type === 'WITHDRAW') {
+                        if(tx.bank) map[d][tx.bank.toUpperCase()] -= amt;
+                        if(tx.provider) map[d][tx.provider.toUpperCase()] += amt;
+                    }
+                });
+                let rows = Object.values(map).sort((a,b) => b.d.localeCompare(a.d)).map(r => {
+                    const tot = r.ABA + r.ACLEDA + r.WING + r.BIGBANK;
+                    return `<tr>
+                        <td>${r.d}</td>
+                        <td class="${r.BETWOS < 0 ? 'text-rose-400' : 'text-emerald-400'}">${formatMoney(r.BETWOS)}</td>
+                        <td class="${r.JOKER < 0 ? 'text-rose-400' : 'text-emerald-400'}">${formatMoney(r.JOKER)}</td>
+                        <td>${formatMoney(r.ABA)}</td>
+                        <td>${formatMoney(r.ACLEDA)}</td>
+                        <td>${formatMoney(r.WING)}</td>
+                        <td>${formatMoney(r.BIGBANK)}</td>
+                        <td class="font-bold ${tot < 0 ? 'text-rose-400' : 'text-emerald-400'}">${formatMoney(tot)}</td>
+                    </tr>`;
+                }).join('');
+                container.innerHTML = `<table class="w-full text-left border-collapse premium-table whitespace-nowrap">
+                    <thead><tr><th>Date</th><th>BETWOS Flow</th><th>JOKER Flow</th><th>ABA Net</th><th>ACLEDA Net</th><th>WING Net</th><th>BIG BANK Net</th><th>Bank Total Net</th></tr></thead>
+                    <tbody>${rows || '<tr><td colspan="8" class="text-center text-slate-500 py-4">No data</td></tr>'}</tbody>
+                </table>`;
+            } 
+            else if (type === 'summary_expense') {
+                titleEl.innerText = "SUMMARY EXPENSE (Whole System)";
+                let dep = 0, wid = 0, free = 0, burn = 0, refill = 0, refund = 0;
+                filteredTx.forEach(tx => {
+                    if(tx.type==='DEPOSIT') { dep += tx.amount; free += Number(tx.promoAmount||0); }
+                    if(tx.type==='WITHDRAW') { wid += tx.amount; burn += Number(tx.burnAmount||0); }
+                    if(tx.type==='REFILL') refill += tx.amount;
+                    if(tx.type==='REFUND') refund += tx.amount;
+                });
+                const grossWin = dep - wid;
+                const netWin = grossWin - free + burn;
+                
+                container.innerHTML = `
+                    <div class="p-6 grid grid-cols-2 md:grid-cols-3 gap-6">
+                        <div class="bg-slate-800 p-4 rounded-lg border border-slate-700"><p class="text-slate-400 text-sm mb-1">Total Deposit</p><p class="text-xl font-bold text-emerald-400">${formatMoney(dep)}</p></div>
+                        <div class="bg-slate-800 p-4 rounded-lg border border-slate-700"><p class="text-slate-400 text-sm mb-1">Total Withdraw</p><p class="text-xl font-bold text-rose-400">${formatMoney(wid)}</p></div>
+                        <div class="bg-slate-800 p-4 rounded-lg border border-slate-700"><p class="text-slate-400 text-sm mb-1">Free Credit Expense</p><p class="text-xl font-bold text-amber-400">${formatMoney(free)}</p></div>
+                        <div class="bg-slate-800 p-4 rounded-lg border border-slate-700"><p class="text-slate-400 text-sm mb-1">Burn Credit (Gain)</p><p class="text-xl font-bold text-blue-400">${formatMoney(burn)}</p></div>
+                        <div class="bg-slate-800 p-4 rounded-lg border border-slate-700"><p class="text-slate-400 text-sm mb-1">Admin Cash Refill</p><p class="text-xl font-bold text-white">${formatMoney(refill)}</p></div>
+                        <div class="bg-slate-800 p-4 rounded-lg border border-slate-700"><p class="text-slate-400 text-sm mb-1">Admin Cash Refund</p><p class="text-xl font-bold text-white">${formatMoney(refund)}</p></div>
+                    </div>
+                    <div class="p-6 bg-slate-950 border-t border-slate-800 flex justify-between items-center">
+                        <span class="text-lg font-bold text-slate-300">ESTIMATED NET SYSTEM PROFIT:</span>
+                        <span class="text-2xl font-bold ${netWin >= 0 ? 'text-emerald-500' : 'text-rose-500'}">${formatMoney(netWin)} USD</span>
+                    </div>
+                `;
+            }
+            else if (type === 'summary_free') {
+                titleEl.innerText = "SUMMARY FREE CREDIT FOR CUSTOMER";
+                let rows = filteredTx.filter(t => t.type === 'DEPOSIT' && t.promoType === 'FREE_CREDIT' && t.promoAmount > 0).map(t => `
+                    <tr>
+                        <td>${t.dateStr}</td>
+                        <td class="font-bold text-white">${t.username}</td>
+                        <td>${t.customerName}</td>
+                        <td class="text-amber-400 font-bold">${formatMoney(t.promoAmount)}</td>
+                        <td>${t.provider}</td>
+                        <td class="text-slate-400 text-xs">${t.remark}</td>
+                    </tr>
+                `).join('');
+                container.innerHTML = `<table class="w-full text-left border-collapse premium-table whitespace-nowrap">
+                    <thead><tr><th>Date</th><th>Username</th><th>Name</th><th>Free Credit</th><th>Provider</th><th>Remark</th></tr></thead>
+                    <tbody>${rows || '<tr><td colspan="6" class="text-center py-4">No records found.</td></tr>'}</tbody>
+                </table>`;
+            }
+            else if (type === 'summary_burn') {
+                titleEl.innerText = "SUMMARY BURN CREDIT FOR PLAYER";
+                let rows = filteredTx.filter(t => t.type === 'WITHDRAW' && t.burnAmount > 0).map(t => `
+                    <tr>
+                        <td>${t.dateStr}</td>
+                        <td class="font-bold text-white">${t.username}</td>
+                        <td>${t.customerName}</td>
+                        <td class="text-blue-400 font-bold">${formatMoney(t.burnAmount)}</td>
+                        <td>${t.provider}</td>
+                        <td class="text-slate-400 text-xs">${t.remark}</td>
+                    </tr>
+                `).join('');
+                container.innerHTML = `<table class="w-full text-left border-collapse premium-table whitespace-nowrap">
+                    <thead><tr><th>Date</th><th>Username</th><th>Name</th><th>Burned Credit</th><th>Provider</th><th>Remark</th></tr></thead>
+                    <tbody>${rows || '<tr><td colspan="6" class="text-center py-4">No records found.</td></tr>'}</tbody>
+                </table>`;
+            }
+            else if (type === 'refill_refund') {
+                titleEl.innerText = "CASH REFILL & CASH REFUND RECORD";
+                let rows = filteredTx.filter(t => t.type === 'REFILL' || t.type === 'REFUND').map(t => {
+                    const color = t.type === 'REFILL' ? 'text-emerald-400' : 'text-rose-400';
+                    return `<tr>
+                        <td>${t.dateStr}</td>
+                        <td class="font-bold ${color}">${t.type}</td>
+                        <td class="font-bold text-white">${formatMoney(t.amount)}</td>
+                        <td>${t.target}</td>
+                        <td>${t.staff}</td>
+                        <td class="text-slate-400 text-xs">${t.remark}</td>
+                    </tr>`;
+                }).join('');
+                container.innerHTML = `<table class="w-full text-left border-collapse premium-table whitespace-nowrap">
+                    <thead><tr><th>Date</th><th>Type</th><th>Amount</th><th>Target Account</th><th>Staff</th><th>Remark</th></tr></thead>
+                    <tbody>${rows || '<tr><td colspan="6" class="text-center py-4">No records found.</td></tr>'}</tbody>
+                </table>`;
+            }
+            else if (type === 'daily_agent') {
+                titleEl.innerText = "DAILY AGENT (PROVIDER) CREDIT BALANCE";
+                let map = {};
+                filteredTx.forEach(tx => {
+                    const d = tx.dateStr;
+                    if(!d) return;
+                    if(!map[d]) map[d] = { d: d, BETWOS:0, JOKER:0 };
+                    if(tx.type === 'DEPOSIT') {
+                        if(tx.provider === 'BETWOS') map[d].BETWOS -= tx.amount;
+                        if(tx.provider === 'JOKER') map[d].JOKER -= tx.amount;
+                    } else if(tx.type === 'WITHDRAW') {
+                        if(tx.provider === 'BETWOS') map[d].BETWOS += tx.amount;
+                        if(tx.provider === 'JOKER') map[d].JOKER += tx.amount;
+                    } else if(tx.type === 'REFILL') {
+                        if(tx.target === 'BETWOS') map[d].BETWOS += tx.amount;
+                        if(tx.target === 'JOKER') map[d].JOKER += tx.amount;
+                    }
+                });
+                let rows = Object.values(map).sort((a,b) => b.d.localeCompare(a.d)).map(r => `
+                    <tr>
+                        <td>${r.d}</td>
+                        <td class="font-bold ${r.BETWOS >= 0 ? 'text-emerald-400' : 'text-rose-400'}">${r.BETWOS >= 0 ? '+'+formatMoney(r.BETWOS) : formatMoney(r.BETWOS)}</td>
+                        <td class="font-bold ${r.JOKER >= 0 ? 'text-emerald-400' : 'text-rose-400'}">${r.JOKER >= 0 ? '+'+formatMoney(r.JOKER) : formatMoney(r.JOKER)}</td>
+                        <td class="text-slate-500 text-xs">Calculated automatically from ops</td>
+                    </tr>
+                `).join('');
+                container.innerHTML = `<table class="w-full text-left border-collapse premium-table whitespace-nowrap">
+                    <thead><tr><th>Date</th><th>BETWOS System Flow</th><th>JOKER System Flow</th><th>Remark</th></tr></thead>
+                    <tbody>${rows || '<tr><td colspan="4" class="text-center py-4">No records found.</td></tr>'}</tbody>
+                </table>`;
+            }
+        };
+
+        // Initialize Application
+        loadData();
+
+    </script>
+</body>
+</html>
